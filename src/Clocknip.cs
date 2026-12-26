@@ -626,6 +626,7 @@ namespace Clocknip
             this.sampler = sampler;
             this.admin = admin;
             this.Text = "Clocknip";
+            try { this.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             this.FormBorderStyle = FormBorderStyle.None;
             this.ShowInTaskbar = false;
             this.TopMost = true;

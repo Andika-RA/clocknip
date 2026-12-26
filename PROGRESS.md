@@ -18,6 +18,8 @@ Status terakhir: 26 Desember 2026. Dites di Lenovo ThinkBook 14 G4+ IAP (i5-1245
   - Registry `HKLM\HARDWARE\DESCRIPTION\...\~MHz` (2496) tidak dipakai lagi karena salah di CPU hybrid Intel.
     Registry inilah penyebab angka `/ 2.50` di Camomile dan Clocknip lama.
 - Instance tunggal, dispose sampler aman, filter sensor suhu SSD (Warning/Critical diabaikan).
+- Ikon aplikasi ditambahkan: `assets/clocknip.ico` (16, 20, 24, 32, 40, 48, 64, 128, 256 px), ditanam lewat
+  `/win32icon` di `build.cmd`, dan dipakai juga di jendela panel. Ikon tray tetap dinamis (angka suhu).
 
 ## Hasil ukur di i5-1245U
 

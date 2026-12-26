@@ -34,6 +34,8 @@ Tidak perlu install. Hanya butuh .NET Framework 4.8 yang sudah ada di Windows 10
   sisa cooling (`boost 0/0`, `max 99/99`), Clocknip mengembalikan boost ke 2/2 dan max ke 100/100.
   Cadangan untuk CPU tanpa setelan boost: `PROCTHROTTLEMAX = 99%`.
 - Ikon tray menampilkan suhu CPU, berubah warna sesuai suhu.
+- Ikon aplikasi (termometer putih di kotak oranye, file `assets/clocknip.ico`) ikut tertanam di `Clocknip.exe`,
+  jadi tampil di shortcut, Explorer, taskbar, dan panel Clocknip.
 - Satu instance saja: menjalankan aplikasi lagi mengganti instance lama, bukan menambah ikon tray.
 
 ## Kenapa gratis
@@ -45,6 +47,7 @@ jadi tidak ada server, akun, atau lisensi yang perlu dibayar.
 ## Struktur
 
 - `src/` kode C# (C# 5, WinForms)
+- `assets/` ikon aplikasi `clocknip.ico` (16 sampai 256 px)
 - `lib/` LibreHardwareMonitorLib 0.9.6 + dependency + `PawnIO_setup.exe` + `IntelMCHBAR.bin`
 - `app/` hasil build siap pakai (tidak masuk git; jalankan `build.cmd`)
 - `build.cmd` kompilasi dengan `csc.exe` bawaan .NET Framework
