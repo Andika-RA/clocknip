@@ -1,0 +1,61 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Clocknip
+        shell: cmd
+        run: build.cmd
+
+      - name: Package portable zip & SHA-256
+        id: pkg
+        shell: pwsh
+        run: |
+          $ver = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "dev-" + $env:GITHUB_SHA.Substring(0, 7) }
+          $stage = "stage/Clocknip-$ver"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item "app/*" -Destination $stage -Force
+          Copy-Item "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md" -Destination $stage -Force
+          $zip = "stage/Clocknip-$ver-win-x64.zip"
+          Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal -Force
+          $hash = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  Clocknip-$ver-win-x64.zip" | Set-Content -Path "stage/SHA256SUMS.txt" -Encoding Ascii
+          Write-Host "ZIP=$zip"
+          Write-Host "SHA256=$hash"
+          "zip=$zip" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "sha256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Clocknip-win-x64
+          path: |
+            ${{ steps.pkg.outputs.zip }}
+            stage/SHA256SUMS.txt
+          retention-days: 14
+
+      - name: Publish release assets on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ steps.pkg.outputs.zip }}
+            stage/SHA256SUMS.txt
+          generate_release_notes: false

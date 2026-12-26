@@ -8,6 +8,7 @@
 Track CPU, GPU, and SSD temperatures, battery health, real CPU clock speed, and cap boost clocks with one click.
 
 [![Release](https://img.shields.io/github/v/release/Andika-RA/clocknip?style=flat-square&color=f97316)](https://github.com/Andika-RA/clocknip/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/Andika-RA/clocknip/build.yml?branch=main&style=flat-square&label=build)](https://github.com/Andika-RA/clocknip/actions/workflows/build.yml)
 [![Downloads](https://img.shields.io/github/downloads/Andika-RA/clocknip/total?style=flat-square&color=2563eb)](https://github.com/Andika-RA/clocknip/releases)
 [![License](https://img.shields.io/badge/license-MIT-16a34a?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-0ea5e9?style=flat-square)](#requirements)
@@ -167,6 +168,10 @@ Output is written to `app\Clocknip.exe`. Launch it with `run.cmd` or directly fr
 - [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) (MPL-2.0)
 - [PawnIO](https://pawnio.eu/) by namazso (driver and `PawnIO.Modules`)
 - [HidSharp](https://github.com/zerbea/hidsharp) (Apache-2.0)
+
+## Contributing
+
+Pull requests, bug reports, and hardware verification results (especially NVIDIA, AMD RX, and dual-GPU laptops) are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the PR workflow, C# 5 guidelines, and self-test instructions.
 
 ## License
 
