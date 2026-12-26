@@ -1,0 +1,12 @@
+# Local app build output
+app/*.exe
+app/*.dll
+app/*.sys
+stage/
+bin/
+obj/
+*.log
+
+# Local chat attachments and scratch files
+.cloud-attachments/
+.freebuff/
