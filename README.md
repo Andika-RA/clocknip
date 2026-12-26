@@ -72,7 +72,7 @@ Clocknip is a compact alternative to paid cooling/monitoring utilities — no su
 | Hardware | Status | Notes |
 | --- | --- | --- |
 | AMD Ryzen 5 6600H + Radeon 660M iGPU | Verified (v1.2) | `Core (Tctl/Tdie)` via LHM/PawnIO; GPU temp via WDDM `D3DKMT` matches Task Manager |
-| Intel Core i5-1245U + Iris Xe iGPU | Verified (pre-v1.2) | `CPU Package` + `IntelMCHBAR`; v1.2 regression test pending |
+| Intel Core i5-1245U + Iris Xe iGPU | Verified (v1.2) | `CPU Package` + `IntelMCHBAR`; Cooling Mode uses dedicated `Clocknip` plan; verified on 2026-12-26 |
 | AMD Radeon RX (dGPU) | Untested | Supported via LHM + `D3DKMT` fallback |
 | NVIDIA GeForce GTX / RTX | Untested | Supported via LHM + `D3DKMT` fallback |
 | Dual-GPU laptops (sleep/wake) | Untested | Pending hardware verification |
