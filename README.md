@@ -13,13 +13,67 @@ Track CPU, GPU, and SSD temperatures, battery health, real CPU clock speed, and 
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-0ea5e9?style=flat-square)](#requirements)
 [![.NET](https://img.shields.io/badge/.NET%20Framework-4.8-512bd4?style=flat-square)](#requirements)
 
-[Features](#features) · [Screenshots](#screenshots) · [Download](#download--quick-start) · [Compatibility](#compatibility) · [Build](#building-from-source) · [License](#license)
+[Demo](#demo) · [Benchmarks](#benchmarks) · [Features](#features) · [Screenshots](#screenshots) · [Download](#download--quick-start) · [Compatibility](#compatibility) · [Build](#building-from-source) · [License](#license)
 
 </div>
 
 ---
 
-Clocknip is a compact alternative to paid cooling/monitoring utilities — no subscriptions, no PRO locks, and no heavy background services. It runs as a portable WinForms app using [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), the signed [PawnIO](https://pawnio.eu/) kernel driver, and native Windows APIs (`D3DKMT`, PDH, and `powrprof.dll`).
+Clocknip is a compact alternative to paid cooling and monitoring utilities, with no subscriptions, no PRO locks, and no heavy background services. It runs as a portable WinForms app using [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), the signed [PawnIO](https://pawnio.eu/) kernel driver, and native Windows APIs (`D3DKMT`, PDH, and `powrprof.dll`).
+
+## Demo
+
+Recorded on **AMD Ryzen 5 6600H + Radeon 660M** under continuous 12-thread 100% CPU load (AC power).
+
+### Cooling Mode: rapid temperature drop (83 °C → 68 °C)
+Clicking Cooling Mode switches to the dedicated `Clocknip` plan (boost disabled), dropping CPU temperature by **15 °C** (peak **85 °C → 68 °C**, **−17 °C**) and GPU by **6 °C** within ~12 seconds while keeping all 12 threads at 100% load.
+
+<p align="center">
+  <img src="docs/demos/cooling-mode-demo.gif" alt="Cooling Mode dropping CPU temperature from 83 C to 68 C under 12-thread load" width="760" />
+</p>
+
+### Auto-Cooling: hands-free trigger (76 °C → 65 °C)
+Opening **Gear → Auto-Cooling** shows `On >= 75°C (auto off <= 65°C)` enabled. With the cursor off the toggle, Auto-Cooling activates automatically as temperature crosses the threshold, capping clock speed to `2.47 GHz` and cooling the CPU down by **11 °C**.
+
+<p align="center">
+  <img src="docs/demos/auto-cooling-demo.gif" alt="Auto-Cooling triggering automatically under load and cooling CPU from 76 C to 65 C" width="760" />
+</p>
+
+## Benchmarks
+
+Real measurements recorded on test hardware (12-thread 100% CPU load on AC for AMD; battery idle/toggle for Intel).
+
+### Cooling Mode Before / After (AMD Ryzen 5 6600H, 12 threads @ 100%, AC)
+
+| Metric | Cooling OFF (`Ultimate Performance`) | Cooling ON (`Clocknip`, ~12 s later) | Delta |
+| --- | :---: | :---: | :---: |
+| CPU temperature | 83 – 85 °C (`HOT`) | 68 °C (`WARM`) | **−15 to −17 °C** |
+| GPU temperature | 69 – 70 °C | 63 °C | **−6 to −7 °C** |
+| CPU clock speed | 3.74 – 3.75 / 3.30 GHz | 2.47 / 3.30 GHz | **−1.28 GHz** (boost off) |
+| Load throughput | 126.2 – 128.6M ops/s | 80.3 – 81.1M ops/s | Capped intentionally |
+
+### Auto-Cooling Trigger (AMD Ryzen 5 6600H, 12 threads @ 100%, AC)
+
+| Metric | Before trigger (`OFF`) | After trigger (`ON`, ~7 s later) | Delta |
+| --- | :---: | :---: | :---: |
+| CPU temperature | 76 – 77 °C | 65 °C | **−11 to −12 °C** |
+| GPU temperature | 61 – 63 °C | 58 °C | **−3 to −5 °C** |
+| CPU clock speed | 3.80 – 3.81 / 3.30 GHz | 2.47 / 3.30 GHz | **−1.34 GHz** (boost off) |
+| Load throughput | 118.5 – 126.5M ops/s | ~80.1M ops/s | Capped intentionally |
+
+### Intel Core i5-1245U (v1.2, battery, from #1)
+
+| Metric | Cooling OFF (`Balanced`) | Cooling ON (`Clocknip`) |
+| --- | :---: | :---: |
+| CPU clock speed | 1.73 – 2.03 GHz | 1.13 – 1.53 GHz |
+| Idle temp (CPU / GPU / SSD) | 47 – 53 °C / 47 – 50 °C / 40 °C (91% health) | N/A |
+
+### App Footprint (v1.2, idle in tray)
+
+| Device | Working Set | Private Memory | Handles | Idle CPU |
+| --- | :---: | :---: | :---: | :---: |
+| AMD Ryzen 5 6600H | ~75 MB *(down from 81.3 MB pre-opt)* | 52 MB | 598 | ~0% *(down from 0.3%)* |
+| Intel Core i5-1245U | 82.6 MB | 52.4 MB | 583 | 0.00% |
 
 ## Screenshots
 
@@ -35,23 +89,23 @@ Clocknip is a compact alternative to paid cooling/monitoring utilities — no su
 ## Features
 
 ### Monitoring
-- **CPU temperature & timeline graph** — selects `CPU Package` (Intel), `Core (Tctl/Tdie)` (AMD), `Core Max`, or hottest core sensor. Includes a proportional `20°–100°C` graph (with `60°C` centered) and clickable **`1 / 5 / 10 / 30 / 60 min`** windows backed by a continuous 65-minute buffer.
-- **Universal GPU temperature** — reads discrete GPUs via LibreHardwareMonitor, falls back to Windows WDDM `D3DKMTQueryAdapterInfo` (`src/D3dGpu.cs`) without extra drivers, and uses PawnIO `IntelMCHBAR` (`src/IntelGt.cs`) for Intel iGPUs.
-- **Real CPU clock speed** — reads Windows PDH `Processor Information\Actual Frequency\_Total`, with `% Processor Performance × Win32_Processor.MaxClockSpeed` as fallback.
-- **SSD & battery health** — displays NVMe temperature, health percentage (fallback `MSFT_PhysicalDisk`), battery charge/discharge rate (`mWh`), wear level, full/design capacity, and time remaining.
-- **Live hover popovers** — custom GDI+ detail popovers update in real time without freezing stale tooltip text.
+- **CPU temperature & timeline graph:** selects `CPU Package` (Intel), `Core (Tctl/Tdie)` (AMD), `Core Max`, or hottest core sensor. Includes a proportional `20°–100°C` graph (with `60°C` centered) and clickable **`1 / 5 / 10 / 30 / 60 min`** windows backed by a continuous 65-minute buffer.
+- **Universal GPU temperature:** reads discrete GPUs via LibreHardwareMonitor, falls back to Windows WDDM `D3DKMTQueryAdapterInfo` (`src/D3dGpu.cs`) without extra drivers, and uses PawnIO `IntelMCHBAR` (`src/IntelGt.cs`) for Intel iGPUs.
+- **Real CPU clock speed:** reads Windows PDH `Processor Information\Actual Frequency\_Total`, with `% Processor Performance × Win32_Processor.MaxClockSpeed` as fallback.
+- **SSD & battery health:** displays NVMe temperature, health percentage (fallback `MSFT_PhysicalDisk`), battery charge/discharge rate (`mWh`), wear level, full/design capacity, and time remaining.
+- **Live hover popovers:** custom GDI+ detail popovers update in real time without freezing stale tooltip text.
 
 ### Cooling & Power Control
-- **Dedicated `Clocknip` power plan** — Cooling Mode creates and switches to its own power plan (`PERFBOOSTMODE = 0/0`, `PROCTHROTTLEMAX = 99/99`, `PROCTHROTTLEMIN = 5/5`) so your original plans (`Balanced`, `Performance`, `Ultimate Performance`, etc.) are never modified.
-- **Instant async switching** — switches plans through native `powrprof.dll` (`PowerGetActiveScheme`, `PowerSetActiveScheme`, `PowerEnumerate`) on a background thread so the UI responds immediately.
-- **Auto-Cooling** — automatic hysteresis switching (`Off`, `≥ 55°C / ≤ 45°C`, `≥ 75°C / ≤ 65°C`, `≥ 80°C / ≤ 70°C`, `≥ 85°C / ≤ 75°C`, or `On Battery`).
-- **Built-in Power Plan switcher** — switch any Windows power plan directly from the gear menu or tray context menu.
+- **Dedicated `Clocknip` power plan:** Cooling Mode creates and switches to its own power plan (`PERFBOOSTMODE = 0/0`, `PROCTHROTTLEMAX = 99/99`, `PROCTHROTTLEMIN = 5/5`) so your original plans (`Balanced`, `Performance`, `Ultimate Performance`, etc.) are never modified.
+- **Instant async switching:** switches plans through native `powrprof.dll` (`PowerGetActiveScheme`, `PowerSetActiveScheme`, `PowerEnumerate`) on a background thread so the UI responds immediately.
+- **Auto-Cooling:** automatic hysteresis switching (`Off`, `≥ 55°C / ≤ 45°C`, `≥ 75°C / ≤ 65°C`, `≥ 80°C / ≤ 70°C`, `≥ 85°C / ≤ 75°C`, or `On Battery`).
+- **Built-in Power Plan switcher:** switch any Windows power plan directly from the gear menu or tray context menu.
 
 ### Interface & Footprint
-- **Dark & Light Mode** — toggle directly from the header button, including native Windows 11 DWM rounded corners and themed menus.
-- **Dual system tray icons** — compact CPU and GPU temperature tiles with optional GPU icon toggle.
-- **System options** — heat alert notifications (`≥ 85°C`), Start with Windows, and persistent settings in `%APPDATA%\Clocknip\settings.ini`.
-- **Lightweight** — adaptive polling (`1s` when open, `2s` in tray), throttled SSD/battery polls (`3s` / `10s`), cached `D3DKMT` adapter handles, and roughly ~75 MB working set with near-zero idle CPU usage on test hardware.
+- **Dark & Light Mode:** toggle directly from the header button, including native Windows 11 DWM rounded corners and themed menus.
+- **Dual system tray icons:** compact CPU and GPU temperature tiles with optional GPU icon toggle.
+- **System options:** heat alert notifications (`≥ 85°C`), Start with Windows, and persistent settings in `%APPDATA%\Clocknip\settings.ini`.
+- **Lightweight:** adaptive polling (`1s` when open, `2s` in tray), throttled SSD/battery polls (`3s` / `10s`), cached `D3DKMT` adapter handles, and roughly ~75 MB working set with near-zero idle CPU usage on test hardware.
 
 ## Download & Quick Start
 
@@ -90,7 +144,7 @@ Clocknip is a compact alternative to paid cooling/monitoring utilities — no su
 
 ## Building from Source
 
-No Visual Studio required — only Windows with .NET Framework 4.x (`csc.exe`).
+No Visual Studio required. Only Windows with .NET Framework 4.x (`csc.exe`).
 
 ```bat
 git clone https://github.com/Andika-RA/clocknip.git
@@ -116,4 +170,4 @@ Output is written to `app\Clocknip.exe`. Launch it with `run.cmd` or directly fr
 
 ## License
 
-Clocknip is licensed under the [MIT License](LICENSE). Bundled third-party libraries under `lib/` retain their respective licenses — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Clocknip is licensed under the [MIT License](LICENSE). Bundled third-party libraries under `lib/` retain their respective licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
