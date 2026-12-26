@@ -3,7 +3,7 @@
 Status terakhir: 26 Desember 2026 (v1.2). Repo: https://github.com/Andika-RA/clocknip
 
 Sudah dites di:
-- **Intel:** Lenovo ThinkBook 14 G4+ IAP (i5-1245U, Iris Xe, Windows 11 Pro 25H2 build 26200.10251)
+- **Intel:** Lenovo ThinkBook 14 G4+ IAP (i5-1245U, Iris Xe, Windows 11 Pro 25H2 build 26200.10251) — v1.2 lolos 26 Des 2026 (issue #1)
 - **AMD:** ADVAN 1701 (AMD Ryzen 5 6600H, Radeon 660M iGPU, NVMe 512GB, Windows 11)
 
 ## Sudah selesai
@@ -33,6 +33,24 @@ Sudah dites di:
 - **Optimasi performa:** polling adaptif (1s saat panel buka, 2s di tray), throttle poll SSD/baterai (3s saat buka, 10s di tray), throttle GPU LHM saat `D3DKMT` aktif, `uiTimer` berhenti saat panel tersembunyi, `trayTimer` 1s, cache font/pen/brush di `BuildTileIcon`, `Dispose()` & `using` WMI rapi.
 - **Ikon aplikasi baru:** `assets/clocknip.ico` (9 ukuran `16–256 px`, PNG-compressed) + `assets/clocknip-logo.png` (desain **Solid CPU + Snowflake** oranye, tertanam di `Clocknip.exe`).
 
+## Hasil ukur di Intel i5-1245U (v1.2, 26 Des 2026, commit `316cad0`)
+
+| Kondisi | Clocknip | Catatan |
+| --- | --- | --- |
+| Idle / ringan di baterai | CPU `47–53 °C`, GPU (Intel) `47–50 °C` (IntelMCHBAR), SSD `40 °C` health `91%` | base 1.60 GHz; clock `1.32–1.85 GHz` |
+| Baterai popover | `52% (16220 mWh)`, wear `26%`, full `31150` / design `42000 mWh`, ETA `1h 5m` | On battery |
+| Cooling Mode ON | `1.13–1.53 GHz` | plan aktif `Clocknip` (`d5f2d25a-73b3-47ab-a078-80d2b7b2adce`), boost `0/0`, max `99/99`, min `5/5` |
+| Cooling Mode OFF | `1.73–2.03 GHz` | balik ke `Balanced`, `cooling.state` dihapus, plan asli tidak diubah |
+| Pemakaian app (v1.2) | `82.6 MB` WS / `52.4 MB` Private, `583` handles, `0%` CPU idle di tray (5s) | panel tertutup |
+
+Yang sudah dicek di Intel v1.2:
+- Build `build.cmd` sukses; selftest non-admin: `gpulabel=GPU (Intel)`, `cpuName=12th Gen Intel Core i5-1245U`, `pawnio=True`, `disposed=ok`.
+- Selftest elevated (v1.2) belum dijalankan; suhu dari panel yang tampil di screenshot.
+- Dark Mode, grafik 1 menit skala 20–100, hover popover baterai, dua ikon tray (GPU 48 hijau, CPU 51 biru), menu gear (`Power Plan ▸ Balanced/Camomile/Clocknip`, Auto-Cooling, Show GPU Tray Icon, Dark Mode, Heat Alerts, Start with Windows) terlihat di screenshot.
+- Cooling ON/OFF diverifikasi lewat `powercfg /getactivescheme` dan `powercfg /qh` dari terminal.
+
+Belum dicek di Intel v1.2: Light Mode, preset Auto-Cooling (55/45, On Battery), rentang grafik 5/10/30/60 menit, heat alert, Start with Windows, beban penuh 12 thread di v1.2.
+
 ## Hasil ukur di AMD Ryzen 5 6600H (ADVAN 1701)
 
 | Kondisi | Clocknip | Pembanding |
@@ -45,7 +63,7 @@ Sudah dites di:
 
 *Catatan Windows 11:* Di mesin AMD ini, `Balanced` bawaan terkena overlay `Best power efficiency` (`961cc777-...`) yang membatasi clock ~2,46 GHz. Plan terpisah berbasis `Ultimate Performance` (`Balanced 3GHz` / `Performance`) tidak terkena overlay tersebut.
 
-## Hasil ukur sebelumnya di Intel i5-1245U (Lenovo ThinkBook 14 G4+ IAP)
+## Hasil ukur sebelumnya di Intel i5-1245U (pre-v1.2)
 
 | Kondisi | Clocknip (`Actual Frequency`) | Catatan |
 | --- | --- | --- |
@@ -59,6 +77,6 @@ Task Manager di mesin Intel itu macet di 1.33 GHz karena bug Windows KB5132057.
 ## Belum dites / batasan
 
 - Belum dites langsung di **dGPU NVIDIA (GTX/RTX)** maupun **dGPU AMD (RX)** dan laptop **dual-GPU** (saat dGPU tidur/sleep).
-- Build v1.2 (`D3dGpu`, dual tray icon, DWM UI, plan khusus `Clocknip`) belum dites ulang di laptop **Intel i5-1245U**.
+- Di Intel v1.2 belum dicek: Light Mode, preset Auto-Cooling, rentang grafik 5/10/30/60 menit, heat alert, Start with Windows, beban penuh.
 - Kalau aplikasi monitor lain (mis. Camomile) mengunci mutex `Global\Access_PCI` saat Clocknip mulai, LHM di AMD bisa gagal inisialisasi `Core (Tctl/Tdie)` (`Timeout waiting for PCI bus mutex`). Tutup monitor lain dulu lalu buka ulang Clocknip.
 - Sebagian SSD NVMe mungkin tampil `--` karena batasan LHM 0.9.6 (issue #2657).
