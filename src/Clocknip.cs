@@ -1290,8 +1290,8 @@ namespace Clocknip
         private ContextMenuStrip rangeMenu;
         private bool menuOpen;
 
-        private Rectangle rToggle, rAdmin, rExit, rGear, rTheme, rRange;
-        private bool hoverToggle, hoverExit, hoverAdmin, hoverGear, hoverTheme, hoverRange;
+        private Rectangle rToggle, rAdmin, rExit, rGear, rTheme, rRange, rAbout;
+        private bool hoverToggle, hoverExit, hoverAdmin, hoverGear, hoverTheme, hoverRange, hoverAbout;
         private int hoverRow = -1;
         private int rowsY;
         private int clientH;
@@ -2409,9 +2409,20 @@ namespace Clocknip
             {
                 g.DrawLine(sep, 14, y, W - 14, y);
             }
-            using (SolidBrush muted = new SolidBrush(Faint))
+            string footerTxt = "Clocknip v" + AppVersion + " · Open Source";
+            SizeF fs = g.MeasureString(footerTxt, fSmall);
+            rAbout = new Rectangle(12, y + 9, (int)fs.Width + 10, 22);
+            if (hoverAbout)
             {
-                g.DrawString("Clocknip v" + AppVersion + " · Open Source", fSmall, muted, new RectangleF(16, y + 4, W - 90, 32), SfNear);
+                using (GraphicsPath ap = RoundRect(rAbout, 6))
+                using (SolidBrush ab = new SolidBrush(IsDark ? Color.FromArgb(30, 35, 44) : Color.FromArgb(232, 236, 242)))
+                {
+                    g.FillPath(ab, ap);
+                }
+            }
+            using (SolidBrush muted = new SolidBrush(hoverAbout ? Ink : Faint))
+            {
+                g.DrawString(footerTxt, fSmall, muted, new RectangleF(rAbout.X + 4, y + 4, rAbout.Width, 32), SfNear);
             }
             SizeF s = g.MeasureString("Exit", fRowLabel);
             rExit = new Rectangle(W - 14 - (int)s.Width - 16, y + 9, (int)s.Width + 16, 22);
@@ -2437,31 +2448,33 @@ namespace Clocknip
             bool hg = rGear.Contains(e.Location);
             bool hth = rTheme.Contains(e.Location);
             bool hr = rRange.Contains(e.Location);
+            bool hab = rAbout.Contains(e.Location);
             bool ha = !admin && rAdmin.Contains(e.Location);
             int nr = -1;
             if (e.X >= 8 && e.X <= W - 8 && e.Y >= rowsY && e.Y < rowsY + 6 * 40)
                 nr = (e.Y - rowsY) / 40;
 
-            if (ht != hoverToggle || he != hoverExit || hg != hoverGear || hth != hoverTheme || hr != hoverRange || ha != hoverAdmin || nr != hoverRow)
+            if (ht != hoverToggle || he != hoverExit || hg != hoverGear || hth != hoverTheme || hr != hoverRange || hab != hoverAbout || ha != hoverAdmin || nr != hoverRow)
             {
                 hoverToggle = ht;
                 hoverExit = he;
                 hoverGear = hg;
                 hoverTheme = hth;
                 hoverRange = hr;
+                hoverAbout = hab;
                 hoverAdmin = ha;
                 hoverRow = nr;
                 Invalidate();
             }
-            Cursor = (ht || he || hg || hth || hr || ha) ? Cursors.Hand : Cursors.Default;
+            Cursor = (ht || he || hg || hth || hr || hab || ha) ? Cursors.Hand : Cursors.Default;
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
-            if (hoverToggle || hoverExit || hoverGear || hoverTheme || hoverRange || hoverAdmin || hoverRow != -1)
+            if (hoverToggle || hoverExit || hoverGear || hoverTheme || hoverRange || hoverAbout || hoverAdmin || hoverRow != -1)
             {
-                hoverToggle = hoverExit = hoverGear = hoverTheme = hoverRange = hoverAdmin = false;
+                hoverToggle = hoverExit = hoverGear = hoverTheme = hoverRange = hoverAbout = hoverAdmin = false;
                 hoverRow = -1;
                 Invalidate();
             }
@@ -2471,7 +2484,7 @@ namespace Clocknip
         {
             base.OnMouseDown(e);
             if (e.Button != MouseButtons.Left) return;
-            if (!rToggle.Contains(e.Location) && !rExit.Contains(e.Location) && !rGear.Contains(e.Location) && !rTheme.Contains(e.Location) && !rRange.Contains(e.Location) && (admin || !rAdmin.Contains(e.Location)))
+            if (!rToggle.Contains(e.Location) && !rExit.Contains(e.Location) && !rGear.Contains(e.Location) && !rTheme.Contains(e.Location) && !rRange.Contains(e.Location) && !rAbout.Contains(e.Location) && (admin || !rAdmin.Contains(e.Location)))
             {
                 Native.ReleaseCapture();
                 Native.SendMessage(Handle, 0xA1, (IntPtr)0x2, IntPtr.Zero);
@@ -2550,6 +2563,10 @@ namespace Clocknip
                     rangeMenu.Show(this, pt, ToolStripDropDownDirection.BelowLeft);
                 }
             }
+            else if (rAbout.Contains(e.Location))
+            {
+                ShowAbout();
+            }
             else if (rExit.Contains(e.Location))
             {
                 Application.Exit();
@@ -2586,6 +2603,27 @@ namespace Clocknip
             uiTimer.Stop();
             sampler.FastMode = false;
             base.OnFormClosing(e);
+        }
+
+        private AboutDialog aboutDlg;
+
+        public void ShowAbout()
+        {
+            if (aboutDlg != null && !aboutDlg.IsDisposed)
+            {
+                aboutDlg.BringToFront();
+                aboutDlg.Activate();
+                return;
+            }
+            menuOpen = true;
+            aboutDlg = new AboutDialog(AppVersion);
+            aboutDlg.FormClosed += delegate
+            {
+                aboutDlg = null;
+                menuOpen = false;
+            };
+            aboutDlg.Show();
+            aboutDlg.Activate();
         }
 
         public void HidePanel()
@@ -2728,6 +2766,8 @@ namespace Clocknip
                     if (Program.Elevate()) ExitThread();
                 };
             }
+            ToolStripMenuItem miAbout = new ToolStripMenuItem("About Clocknip");
+            miAbout.Click += delegate { flyout.ShowAbout(); };
             ToolStripMenuItem miExit = new ToolStripMenuItem("Exit");
             miExit.Click += delegate { ExitThread(); };
 
@@ -2742,6 +2782,7 @@ namespace Clocknip
             menu.Items.Add(miStartup);
             if (miAdmin != null) menu.Items.Add(miAdmin);
             menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(miAbout);
             menu.Items.Add(miExit);
 
             menu.Opening += delegate
@@ -3157,6 +3198,229 @@ namespace Clocknip
                 catch { }
             }
             base.Dispose(disposing);
+        }
+    }
+
+    internal sealed class AboutDialog : Form
+    {
+        private const string RepoUrl = "https://github.com/Andika-RA/clocknip";
+        private const string ReleasesUrl = "https://github.com/Andika-RA/clocknip/releases";
+        private const string IssuesUrl = "https://github.com/Andika-RA/clocknip/issues";
+
+        private Image logoImg;
+        private Font fName, fVer, fBody, fSmall;
+        private Rectangle rClose, rRepo, rRel, rIss;
+        private bool hoverClose, hoverRepo, hoverRel, hoverIss;
+        private string version;
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+        private static bool IsDark { get { return AppSettings.DarkMode; } }
+        private static Color Bg { get { return IsDark ? Color.FromArgb(19, 21, 25) : Color.FromArgb(247, 248, 250); } }
+        private static Color CardBg { get { return IsDark ? Color.FromArgb(26, 29, 35) : Color.White; } }
+        private static Color Border { get { return IsDark ? Color.FromArgb(43, 48, 58) : Color.FromArgb(224, 228, 235); } }
+        private static Color Ink { get { return IsDark ? Color.FromArgb(240, 243, 248) : Color.FromArgb(28, 30, 34); } }
+        private static Color Muted { get { return IsDark ? Color.FromArgb(138, 147, 162) : Color.FromArgb(98, 106, 120); } }
+        private static readonly Color BrandOrange = Color.FromArgb(245, 130, 56);
+        private static readonly Color LinkBlue = Color.FromArgb(66, 168, 255);
+
+        public AboutDialog(string version)
+        {
+            this.version = version;
+            this.Text = "About Clocknip";
+            this.FormBorderStyle = FormBorderStyle.None;
+            this.StartPosition = FormStartPosition.CenterScreen;
+            this.TopMost = true;
+            this.ShowInTaskbar = false;
+            this.AutoScaleMode = AutoScaleMode.None;
+            this.DoubleBuffered = true;
+            this.KeyPreview = true;
+            this.BackColor = Bg;
+            this.ClientSize = new Size(364, 268);
+            try { this.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+
+            fName = new Font("Segoe UI", 13.5f, FontStyle.Bold);
+            fVer = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+            fBody = new Font("Segoe UI", 8.6f);
+            fSmall = new Font("Segoe UI", 7.8f);
+
+            try
+            {
+                using (Stream ls = typeof(AboutDialog).Assembly.GetManifestResourceStream("clocknip-logo.png"))
+                {
+                    if (ls != null) logoImg = Image.FromStream(ls);
+                }
+            }
+            catch { }
+
+            rRepo = new Rectangle(20, 146, 106, 28);
+            rRel = new Rectangle(132, 146, 94, 28);
+            rIss = new Rectangle(232, 146, 112, 28);
+            rClose = new Rectangle(266, 224, 78, 28);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try
+            {
+                int dark = IsDark ? 1 : 0;
+                DwmSetWindowAttribute(Handle, 20, ref dark, 4);
+                int corner = 2;
+                DwmSetWindowAttribute(Handle, 33, ref corner, 4);
+                int borderCol = IsDark
+                    ? ((70 << 16) | (58 << 8) | 52)
+                    : ((226 << 16) | (217 << 8) | 212);
+                DwmSetWindowAttribute(Handle, 34, ref borderCol, 4);
+            }
+            catch { }
+        }
+
+        private static GraphicsPath Round(Rectangle r, int rad)
+        {
+            GraphicsPath p = new GraphicsPath();
+            int d = rad * 2;
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        private void DrawLinkBtn(Graphics g, Rectangle r, string text, bool hover)
+        {
+            using (GraphicsPath gp = Round(r, 7))
+            using (SolidBrush fb = new SolidBrush(hover ? Color.FromArgb(IsDark ? 42 : 226, IsDark ? 52 : 236, IsDark ? 68 : 250) : CardBg))
+            using (Pen pen = new Pen(hover ? LinkBlue : Border))
+            using (SolidBrush tb = new SolidBrush(hover ? LinkBlue : Ink))
+            using (StringFormat sf = new StringFormat(StringFormatFlags.NoWrap))
+            {
+                sf.Alignment = StringAlignment.Center;
+                sf.LineAlignment = StringAlignment.Center;
+                g.FillPath(fb, gp);
+                g.DrawPath(pen, gp);
+                g.DrawString(text, fSmall, tb, r, sf);
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            g.Clear(Bg);
+
+            if (logoImg != null)
+                g.DrawImage(logoImg, new Rectangle(20, 20, 42, 42));
+
+            using (SolidBrush ink = new SolidBrush(Ink))
+            using (SolidBrush muted = new SolidBrush(Muted))
+            using (SolidBrush accent = new SolidBrush(BrandOrange))
+            using (Pen sep = new Pen(Border))
+            {
+                g.DrawString("Clocknip", fName, ink, 74, 18);
+                g.DrawString("v" + version + "  ·  MIT License", fVer, accent, 75, 43);
+
+                g.DrawLine(sep, 20, 78, ClientSize.Width - 20, 78);
+
+                g.DrawString(
+                    "Lightweight, free, and open-source Windows tray monitor\n" +
+                    "for CPU/GPU/SSD temps, battery health, real clock speed,\n" +
+                    "and dedicated Cooling Mode.",
+                    fBody, ink, new RectangleF(20, 88, ClientSize.Width - 40, 52));
+
+                DrawLinkBtn(g, rRepo, "GitHub Repo", hoverRepo);
+                DrawLinkBtn(g, rRel, "Releases", hoverRel);
+                DrawLinkBtn(g, rIss, "Report Issue", hoverIss);
+
+                g.DrawString(
+                    "Credits: LibreHardwareMonitor (MPL-2.0), PawnIO,\n" +
+                    "and HidSharp (Apache-2.0).",
+                    fSmall, muted, new RectangleF(20, 186, ClientSize.Width - 40, 34));
+
+                g.DrawLine(sep, 20, 214, ClientSize.Width - 20, 214);
+                using (StringFormat lsf = new StringFormat(StringFormatFlags.NoWrap))
+                {
+                    lsf.LineAlignment = StringAlignment.Center;
+                    g.DrawString("Open source  ·  No PRO  ·  No subscriptions", fSmall, muted, new RectangleF(20, 224, 240, 28), lsf);
+                }
+            }
+
+            using (GraphicsPath cp = Round(rClose, 7))
+            using (SolidBrush cb = new SolidBrush(hoverClose ? Color.FromArgb(255, 148, 76) : BrandOrange))
+            using (SolidBrush tb = new SolidBrush(Color.White))
+            using (StringFormat sf = new StringFormat(StringFormatFlags.NoWrap))
+            {
+                sf.Alignment = StringAlignment.Center;
+                sf.LineAlignment = StringAlignment.Center;
+                g.FillPath(cb, cp);
+                g.DrawString("Close", fVer, tb, rClose, sf);
+            }
+        }
+
+        private static void OpenUrl(string url)
+        {
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo(url);
+                psi.UseShellExecute = true;
+                Process.Start(psi);
+            }
+            catch { }
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button != MouseButtons.Left) return;
+            if (!rClose.Contains(e.Location) && !rRepo.Contains(e.Location) && !rRel.Contains(e.Location) && !rIss.Contains(e.Location))
+            {
+                Native.ReleaseCapture();
+                Native.SendMessage(Handle, 0xA1, (IntPtr)0x2, IntPtr.Zero);
+            }
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            bool hc = rClose.Contains(e.Location);
+            bool hr = rRepo.Contains(e.Location);
+            bool hl = rRel.Contains(e.Location);
+            bool hi = rIss.Contains(e.Location);
+            if (hc != hoverClose || hr != hoverRepo || hl != hoverRel || hi != hoverIss)
+            {
+                hoverClose = hc; hoverRepo = hr; hoverRel = hl; hoverIss = hi;
+                Invalidate();
+            }
+            Cursor = (hc || hr || hl || hi) ? Cursors.Hand : Cursors.Default;
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (e.Button != MouseButtons.Left) return;
+            if (rClose.Contains(e.Location)) Close();
+            else if (rRepo.Contains(e.Location)) OpenUrl(RepoUrl);
+            else if (rRel.Contains(e.Location)) OpenUrl(ReleasesUrl);
+            else if (rIss.Contains(e.Location)) OpenUrl(IssuesUrl);
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.KeyCode == Keys.Escape) Close();
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            if (logoImg != null) { logoImg.Dispose(); logoImg = null; }
+            if (fName != null) { fName.Dispose(); fName = null; }
+            if (fVer != null) { fVer.Dispose(); fVer = null; }
+            if (fBody != null) { fBody.Dispose(); fBody = null; }
+            if (fSmall != null) { fSmall.Dispose(); fSmall = null; }
+            base.OnFormClosed(e);
         }
     }
 
