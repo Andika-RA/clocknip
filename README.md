@@ -1,83 +1,119 @@
+<div align="center">
+
+<img src="docs/icon.png" alt="Clocknip icon" width="96" height="96" />
+
 # Clocknip
 
-Monitor suhu dan kecepatan CPU yang ringan di system tray Windows. Gratis, open source, tanpa PRO, tanpa langganan, tanpa batas waktu.
+**Lightweight, free, and open-source system tray monitor for Windows.**  
+Track CPU, GPU, and SSD temperatures, battery health, real CPU clock speed, and cap boost clocks with one click.
 
-Nama "Clocknip" datang dari fitur utamanya: Cooling Mode yang "menjepit" jam CPU ke kecepatan dasar supaya laptop lebih dingin dan tenang.
+[![Release](https://img.shields.io/github/v/release/Andika-RA/clocknip?style=flat-square&color=f97316)](https://github.com/Andika-RA/clocknip/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Andika-RA/clocknip/total?style=flat-square&color=2563eb)](https://github.com/Andika-RA/clocknip/releases)
+[![License](https://img.shields.io/badge/license-MIT-16a34a?style=flat-square)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-0ea5e9?style=flat-square)](#requirements)
+[![.NET](https://img.shields.io/badge/.NET%20Framework-4.8-512bd4?style=flat-square)](#requirements)
 
-## Cara jalan
+[Features](#features) · [Screenshots](#screenshots) · [Download](#download--quick-start) · [Compatibility](#compatibility) · [Build](#building-from-source) · [License](#license)
 
-1. Jalankan `run.cmd`, atau langsung `app\Clocknip.exe`. Kalau `app\Clocknip.exe` belum ada, jalankan `build.cmd` dulu.
-2. Aplikasi minta izin administrator (UAC). Setujui supaya suhu CPU, GPU, dan SSD terbaca.
-3. Saat pertama jalan, Clocknip minta izin memasang driver PawnIO (dari `PawnIO_setup.exe` yang ikut di folder app).
-   Klik Yes. PawnIO dipakai untuk membaca sensor CPU dan GPU, menggantikan driver lama WinRing0.
-   Kalau kamu klik No, aplikasi tetap jalan dalam mode terbatas (kecepatan CPU, pemakaian CPU, baterai, memori).
-4. Ikon muncul di system tray. Klik kiri ikon untuk buka panel. Klik kanan untuk menu (termasuk Exit).
+</div>
 
-Tidak perlu install. Hanya butuh .NET Framework 4.8 yang sudah ada di Windows 10/11.
+---
 
-## Fitur
+Clocknip is a compact alternative to paid cooling/monitoring utilities — no subscriptions, no PRO locks, and no heavy background services. It runs as a portable WinForms app using [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), the signed [PawnIO](https://pawnio.eu/) kernel driver, and native Windows APIs (`D3DKMT`, PDH, and `powrprof.dll`).
 
-- Suhu CPU besar + grafik 60 detik terakhir. Pemilihan sensor dibuat untuk banyak CPU:
-  `CPU Package` (Intel) → `Core Max` → `Tctl/Tdie` (AMD) → core terpanas → sensor suhu CPU lain → rata-rata core.
-  Sensor `Distance to TjMax` diabaikan.
-- Suhu GPU: NVIDIA, AMD, dan Intel (diskrit maupun iGPU) lewat LibreHardwareMonitor.
-  Khusus Intel iGPU yang tidak punya sensor di driver (mis. Iris Xe), suhu dibaca dari sensor GT di CPU
-  (register MCHBAR `0x59C0`, TjMax dari `0x599C`) lewat driver PawnIO dan modul `IntelMCHBAR`.
-  Kalau ada dGPU NVIDIA/AMD yang terbaca, baris GPU menampilkan dGPU; kalau tidak, iGPU Intel.
-- Suhu SSD (sensor utama drive, batas warning/critical diabaikan), baterai, memori, pemakaian CPU.
-- Kecepatan CPU: counter Windows `Processor Information\Actual Frequency` (MHz asli, rata-rata semua core).
-  Cadangannya `% Processor Performance` x base clock. Base clock dari WMI `Win32_Processor.MaxClockSpeed`
-  (1.60 GHz di i5-1245U), bukan registry `~MHz` yang sering salah di CPU hybrid Intel.
-- Cooling Mode: mematikan Turbo Boost lewat power plan (`PERFBOOSTMODE = 0`) dan menjaga batas
-  `PROCTHROTTLEMAX = 100%`, jadi CPU tidak naik di atas kecepatan dasar. Nilai awal power plan disimpan
-  dan dikembalikan persis saat Cooling Mode dimatikan atau aplikasi keluar. Kalau nilai awal ternyata
-  sisa cooling (`boost 0/0`, `max 99/99`), Clocknip mengembalikan boost ke 2/2 dan max ke 100/100.
-  Cadangan untuk CPU tanpa setelan boost: `PROCTHROTTLEMAX = 99%`.
-- Ikon tray menampilkan suhu CPU, berubah warna sesuai suhu.
-- Ikon aplikasi (termometer putih di kotak oranye, file `assets/clocknip.ico`) ikut tertanam di `Clocknip.exe`,
-  jadi tampil di shortcut, Explorer, taskbar, dan panel Clocknip.
-- Satu instance saja: menjalankan aplikasi lagi mengganti instance lama, bukan menambah ikon tray.
+## Screenshots
 
-## Kenapa gratis
+| Dark Mode (Cooling ON) | Light Mode (Cooling OFF) |
+| :---: | :---: |
+| <img src="docs/preview-dark.png" alt="Clocknip Dark Mode" width="320" /> | <img src="docs/preview-light.png" alt="Clocknip Light Mode" width="320" /> |
 
-Banyak monitor suhu sekarang membatasi versi gratis dan mendorong versi berbayar.
-Clocknip memakai library sensor open source (LibreHardwareMonitor 0.9.6, lisensi MPL-2.0) dan API Windows biasa,
-jadi tidak ada server, akun, atau lisensi yang perlu dibayar.
+<p align="center">
+  <img src="docs/tray-icons.png" alt="Dynamic CPU and GPU system tray icons" width="460" /><br />
+  <sub>Dynamic system tray tiles for CPU (blue / orange / red) and GPU (green / gold / red)</sub>
+</p>
 
-## Struktur
+## Features
 
-- `src/` kode C# (C# 5, WinForms)
-- `assets/` ikon aplikasi `clocknip.ico` (16 sampai 256 px)
-- `lib/` LibreHardwareMonitorLib 0.9.6 + dependency + `PawnIO_setup.exe` + `IntelMCHBAR.bin`
-- `app/` hasil build siap pakai (tidak masuk git; jalankan `build.cmd`)
-- `build.cmd` kompilasi dengan `csc.exe` bawaan .NET Framework
-- `run.cmd` jalankan aplikasi
+### Monitoring
+- **CPU temperature & timeline graph** — selects `CPU Package` (Intel), `Core (Tctl/Tdie)` (AMD), `Core Max`, or hottest core sensor. Includes a proportional `20°–100°C` graph (with `60°C` centered) and clickable **`1 / 5 / 10 / 30 / 60 min`** windows backed by a continuous 65-minute buffer.
+- **Universal GPU temperature** — reads discrete GPUs via LibreHardwareMonitor, falls back to Windows WDDM `D3DKMTQueryAdapterInfo` (`src/D3dGpu.cs`) without extra drivers, and uses PawnIO `IntelMCHBAR` (`src/IntelGt.cs`) for Intel iGPUs.
+- **Real CPU clock speed** — reads Windows PDH `Processor Information\Actual Frequency\_Total`, with `% Processor Performance × Win32_Processor.MaxClockSpeed` as fallback.
+- **SSD & battery health** — displays NVMe temperature, health percentage (fallback `MSFT_PhysicalDisk`), battery charge/discharge rate (`mWh`), wear level, full/design capacity, and time remaining.
+- **Live hover popovers** — custom GDI+ detail popovers update in real time without freezing stale tooltip text.
 
-## Build
+### Cooling & Power Control
+- **Dedicated `Clocknip` power plan** — Cooling Mode creates and switches to its own power plan (`PERFBOOSTMODE = 0/0`, `PROCTHROTTLEMAX = 99/99`, `PROCTHROTTLEMIN = 5/5`) so your original plans (`Balanced`, `Performance`, `Ultimate Performance`, etc.) are never modified.
+- **Instant async switching** — switches plans through native `powrprof.dll` (`PowerGetActiveScheme`, `PowerSetActiveScheme`, `PowerEnumerate`) on a background thread so the UI responds immediately.
+- **Auto-Cooling** — automatic hysteresis switching (`Off`, `≥ 55°C / ≤ 45°C`, `≥ 75°C / ≤ 65°C`, `≥ 80°C / ≤ 70°C`, `≥ 85°C / ≤ 75°C`, or `On Battery`).
+- **Built-in Power Plan switcher** — switch any Windows power plan directly from the gear menu or tray context menu.
 
-Butuh Windows dengan .NET Framework 4.x (compiler `csc.exe` sudah termasuk).
+### Interface & Footprint
+- **Dark & Light Mode** — toggle directly from the header button, including native Windows 11 DWM rounded corners and themed menus.
+- **Dual system tray icons** — compact CPU and GPU temperature tiles with optional GPU icon toggle.
+- **System options** — heat alert notifications (`≥ 85°C`), Start with Windows, and persistent settings in `%APPDATA%\Clocknip\settings.ini`.
+- **Lightweight** — adaptive polling (`1s` when open, `2s` in tray), throttled SSD/battery polls (`3s` / `10s`), cached `D3DKMT` adapter handles, and roughly ~75 MB working set with near-zero idle CPU usage on test hardware.
 
-```
+## Download & Quick Start
+
+1. Download **`Clocknip-v1.2-win-x64.zip`** from the [latest release](https://github.com/Andika-RA/clocknip/releases/latest).
+2. Extract the archive to any folder.
+3. Run `Clocknip.exe` and approve the administrator (UAC) prompt so CPU and SSD sensors can be accessed.
+4. On first launch, approve the **PawnIO** driver setup (`PawnIO_setup.exe`) when prompted. PawnIO replaces the legacy WinRing0 driver.
+5. Left-click either tray icon to open the flyout panel. Use the gear icon or right-click a tray icon for settings.
+
+## Requirements
+
+- Windows 10 or Windows 11 (x64)
+- .NET Framework 4.8 (included with modern Windows 10/11)
+- Administrator privileges for hardware sensor access via PawnIO
+
+## Compatibility
+
+| Hardware | Status | Notes |
+| --- | --- | --- |
+| AMD Ryzen 5 6600H + Radeon 660M iGPU | Verified (v1.2) | `Core (Tctl/Tdie)` via LHM/PawnIO; GPU temp via WDDM `D3DKMT` matches Task Manager |
+| Intel Core i5-1245U + Iris Xe iGPU | Verified (pre-v1.2) | `CPU Package` + `IntelMCHBAR`; v1.2 regression test pending |
+| AMD Radeon RX (dGPU) | Untested | Supported via LHM + `D3DKMT` fallback |
+| NVIDIA GeForce GTX / RTX | Untested | Supported via LHM + `D3DKMT` fallback |
+| Dual-GPU laptops (sleep/wake) | Untested | Pending hardware verification |
+
+## Architecture
+
+| File | Responsibility |
+| --- | --- |
+| `src/Clocknip.cs` | Main WinForms application: tray icons, flyout UI, Dark/Light themes, graph renderer, hover popovers, `Sampler`, `Cooling`, and native `powrprof.dll` wrapper |
+| `src/D3dGpu.cs` | Cached WDDM `D3DKMTQueryAdapterInfo` (`KMTQAITYPE_ADAPTERPERFDATA`) GPU temperature reader |
+| `src/IntelGt.cs` | Intel iGPU temperature reader via PawnIO `IntelMCHBAR` |
+| `assets/` | App icon (`clocknip.ico`, `16–256 px`) and embedded header logo (`clocknip-logo.png`) |
+| `lib/` | LibreHardwareMonitorLib 0.9.6 dependencies, `PawnIO_setup.exe`, and `IntelMCHBAR.bin` |
+| `build.cmd` | Single-step build script using .NET Framework `csc.exe` (C# 5) |
+
+## Building from Source
+
+No Visual Studio required — only Windows with .NET Framework 4.x (`csc.exe`).
+
+```bat
+git clone https://github.com/Andika-RA/clocknip.git
+cd clocknip
 build.cmd
 ```
 
-Hasil ada di `app\`.
+Output is written to `app\Clocknip.exe`. Launch it with `run.cmd` or directly from `app\Clocknip.exe`.
 
-## Status
+> **Note:** On this repo, `build.cmd` compiles with `csc.exe` targeting C# 5. Keep changes compatible with C# 5 syntax.
 
-Lihat [PROGRESS.md](PROGRESS.md) untuk status pengerjaan, hasil tes, dan checklist tes di laptop AMD.
+## Troubleshooting
 
-## Catatan
+- **CPU temperature shows `-- °C` on AMD:** Running another monitor that locks the `Global\Access_PCI` mutex (such as Camomile) at startup can cause LibreHardwareMonitor's Ryzen SMU initialization to time out. Clocknip retries automatically up to 3 times (every 15s) when running elevated; if it persists, close the other monitor and restart Clocknip.
+- **SSD shows `--`:** LibreHardwareMonitor 0.9.6 does not yet detect certain NVMe controllers (upstream issue #2657).
+- **Windows 11 `Balanced` plan caps clock speed:** Some systems apply the `Best power efficiency` overlay to the default `Balanced` plan. Create or select a plan based on `Ultimate Performance` if you need full boost frequencies while Cooling Mode is off.
 
-- Sensor CPU dan sebagian sensor motherboard butuh driver PawnIO (driver bertanda tangan, tidak diblokir antivirus
-  seperti WinRing0). Tanpa izin administrator, suhu CPU/GPU/SSD tidak bisa dibaca.
-- Suhu GT iGPU baru diuji di laptop Intel Alder Lake (i5-1245U, Iris Xe). Di CPU/GPU lain, Clocknip otomatis
-  memakai sensor yang tersedia; kalau tidak ada, baris suhu menampilkan `--`.
-- Cooling Mode hanya mengubah setelan power plan aktif. Tidak mengubah fan atau suhu EC.
-- LibreHardwareMonitor 0.9.6 belum mendeteksi sebagian NVMe tertentu (issue #2657); kalau SSD `--`, itu sebabnya.
-
-## Kredit
+## Credits
 
 - [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) (MPL-2.0)
-- [PawnIO](https://pawnio.eu/) (driver dan modul, dari namazso/PawnIO dan PawnIO.Modules)
+- [PawnIO](https://pawnio.eu/) by namazso (driver and `PawnIO.Modules`)
 - [HidSharp](https://github.com/zerbea/hidsharp) (Apache-2.0)
+
+## License
+
+Clocknip is licensed under the [MIT License](LICENSE). Bundled third-party libraries under `lib/` retain their respective licenses — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
